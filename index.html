@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Control de Gastos 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #4A3B5C;
+      --subheader: #7D6B91;
+      --lilac: #E8E0F0;
+      --calipso: #DCEEF2;
+      --mint: #D4EDDA;
+      --mint-text: #155724;
+      --accent: #E0F2F1;
+      --zebra: #F8F6FA;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F1F8;
+      color: #2D233A;
+      margin: 0;
+      padding-bottom: 84px;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide scrollbar for horizontal month strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .card-shadow {
+      box-shadow: 0 2px 10px rgba(74, 59, 92, 0.08);
+    }
+
+    .bottom-nav-shadow {
+      box-shadow: 0 -4px 16px rgba(74, 59, 92, 0.12);
+    }
+
+    /* Smooth modal animation */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    /* Status pill styles matching Excel */
+    .status-pagado, .status-recibido {
+      background-color: #D4EDDA;
+      color: #155724;
+    }
+    .status-pendiente {
+      background-color: #F8D7DA;
+      color: #721C24;
+    }
+    .status-programado, .status-encurso {
+      background-color: #FFF3CD;
+      color: #856404;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#E8E0F0] selection:text-[#4A3B5C]">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#4A3B5C] text-white shadow-md">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-bold tracking-tight leading-tight flex items-center gap-2">
+            <span>Control Gastos 2027</span>
+          </h1>
+          <p class="text-[11px] text-[#E8E0F0] opacity-90" id="header-subtitle">Enero 2027 • Guardado automático</p>
+        </div>
+        <button id="btn-quick-sync" onclick="openTab('ajustes')" title="Ajustes y Respaldo" class="p-2 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8M12 8v8"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Month Strip (visible on Mes tab) -->
+      <div id="month-selector-bar" class="mt-2.5 flex items-center gap-1.5">
+        <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition shrink-0" aria-label="Mes anterior">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div id="month-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 scroll-smooth">
+          <!-- Populated by JS -->
+        </div>
+        <button onclick="changeMonth(1)" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition shrink-0" aria-label="Mes siguiente">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-lg mx-auto px-3.5 pt-3.5 space-y-4">
+
+    <!-- ================= TAB 1: MES ================= -->
+    <section id="view-mes" class="space-y-4 animate-fade-in">
+      <!-- KPI Summary Cards (2x2 grid) -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-2xl p-3 bg-[#D4EDDA] text-[#155724] card-shadow">
+          <div class="text-[11px] font-semibold uppercase tracking-wide opacity-80">Total Ingresos</div>
+          <div id="kpi-ingresos" class="text-lg font-extrabold tabular-nums mt-0.5">$0</div>
+        </div>
+        <div class="rounded-2xl p-3 bg-[#E8E0F0] text-[#4A3B5C] card-shadow">
+          <div class="text-[11px] font-semibold uppercase tracking-wide opacity-80">Total Gastos</div>
+          <div id="kpi-gastos" class="text-lg font-extrabold tabular-nums mt-0.5">$0</div>
+        </div>
+        <div class="rounded-2xl p-3 bg-[#E0F2F1] text-[#004D40] card-shadow border border-[#B2DFDB]">
+          <div class="text-[11px] font-semibold uppercase tracking-wide opacity-80">Saldo Disponible</div>
+          <div id="kpi-saldo" class="text-lg font-extrabold tabular-nums mt-0.5">$0</div>
+        </div>
+        <div class="rounded-2xl p-3 bg-white text-[#4A3B5C] card-shadow border border-[#E8E0F0]">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-[#7D6B91]">Ya Pagado</div>
+          <div id="kpi-pagado" class="text-lg font-extrabold tabular-nums mt-0.5">$0</div>
+          <div id="kpi-pagado-sub" class="text-[10px] text-[#7D6B91] tabular-nums">Pendiente: $0</div>
+        </div>
+      </div>
+
+      <!-- SECTION: INGRESOS DEL MES -->
+      <div class="rounded-2xl overflow-hidden card-shadow bg-white border border-[#D4EDDA]">
+        <button onclick="toggleSection('sec-ingresos')" class="w-full px-4 py-3 bg-[#D4EDDA] text-[#155724] flex items-center justify-between text-left">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#155724]"></span>
+            <h2 class="font-bold text-sm">Ingresos del Mes</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="subtotal-ingresos" class="font-extrabold text-sm tabular-nums">$0</span>
+            <svg id="chev-sec-ingresos" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+        </button>
+        <div id="sec-ingresos" class="divide-y divide-[#EDF5EF]">
+          <!-- Rows populated by JS -->
+        </div>
+      </div>
+
+      <!-- SECTION: GASTOS FIJOS -->
+      <div class="rounded-2xl overflow-hidden card-shadow bg-white border border-[#E8E0F0]">
+        <button onclick="toggleSection('sec-fijos')" class="w-full px-4 py-3 bg-[#E8E0F0] text-[#4A3B5C] flex items-center justify-between text-left">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#4A3B5C]"></span>
+            <div>
+              <h2 class="font-bold text-sm leading-tight">Gastos Fijos</h2>
+              <p class="text-[10px] text-[#7D6B91] font-medium">Se repiten automáticamente todo el año</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="subtotal-fijos" class="font-extrabold text-sm tabular-nums">$0</span>
+            <svg id="chev-sec-fijos" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+        </button>
+        <div id="sec-fijos" class="divide-y divide-[#EFEAF5]">
+          <!-- Rows populated by JS -->
+        </div>
+        <div class="p-2.5 bg-[#F8F6FA] border-t border-[#E8E0F0] flex gap-2">
+          <button onclick="openAddModal('fijo')" class="flex-1 py-2.5 px-3 rounded-xl bg-[#4A3B5C] text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Agregar Gasto Fijo
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION: GASTOS VARIABLES -->
+      <div class="rounded-2xl overflow-hidden card-shadow bg-white border border-[#DCEEF2]">
+        <button onclick="toggleSection('sec-variables')" class="w-full px-4 py-3 bg-[#DCEEF2] text-[#1E4B56] flex items-center justify-between text-left">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#2C6E7C]"></span>
+            <div>
+              <h2 class="font-bold text-sm leading-tight">Gastos Variables</h2>
+              <p class="text-[10px] text-[#3E7682] font-medium">Solo aplican a este mes</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="subtotal-variables" class="font-extrabold text-sm tabular-nums">$0</span>
+            <svg id="chev-sec-variables" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+        </button>
+        <div id="sec-variables" class="divide-y divide-[#E9F4F6]">
+          <!-- Rows populated by JS -->
+        </div>
+        <div class="p-2.5 bg-[#F4FAFB] border-t border-[#DCEEF2]">
+          <button onclick="openAddModal('variable')" class="flex-1 w-full py-2.5 px-3 rounded-xl bg-[#7D6B91] text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Agregar Gasto Variable
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: DETALLE CMR ================= -->
+    <section id="view-cmr" class="hidden space-y-4 animate-fade-in">
+      <div class="rounded-2xl p-4 bg-[#4A3B5C] text-white card-shadow">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-[#E8E0F0] font-semibold">Tarjeta CMR • Vence los 10</p>
+            <h2 class="text-xl font-extrabold mt-0.5 tabular-nums" id="cmr-month-total">$0</h2>
+            <p class="text-xs text-[#E8E0F0] mt-0.5" id="cmr-month-label">Cuota a pagar en Enero 2027</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] uppercase tracking-wider text-[#E8E0F0]">Saldo Total Activo</p>
+            <p class="text-base font-bold tabular-nums mt-0.5" id="cmr-saldo-global">$0</p>
+          </div>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px] text-[#E8E0F0]">
+          <span>Se refleja automático en cada mes</span>
+          <button onclick="openCmrModal()" class="px-3 py-1.5 rounded-lg bg-white text-[#4A3B5C] font-bold text-xs active:scale-95 transition">
+            + Nueva compra
+          </button>
+        </div>
+      </div>
+
+      <div id="cmr-list" class="space-y-2.5">
+        <!-- CMR purchase cards populated by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: RESUMEN ANUAL ================= -->
+    <section id="view-resumen" class="hidden space-y-4 animate-fade-in">
+      <!-- Annual totals -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-2xl p-3 bg-[#D4EDDA] text-[#155724] card-shadow">
+          <div class="text-[11px] font-semibold uppercase opacity-80">Ingresos Año</div>
+          <div id="anual-ingresos" class="text-lg font-extrabold tabular-nums">$0</div>
+        </div>
+        <div class="rounded-2xl p-3 bg-[#E8E0F0] text-[#4A3B5C] card-shadow">
+          <div class="text-[11px] font-semibold uppercase opacity-80">Gastos Año</div>
+          <div id="anual-gastos" class="text-lg font-extrabold tabular-nums">$0</div>
+        </div>
+      </div>
+
+      <!-- Bar Chart Card -->
+      <div class="rounded-2xl bg-white p-4 card-shadow border border-[#E8E0F0]">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-[#4A3B5C]">Ingresos vs. Gastos 2027</h2>
+          <div class="flex items-center gap-3 text-[10px] font-semibold">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#4A3B5C] inline-block"></span>Gastos</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#55A66B] inline-block"></span>Ingresos</span>
+          </div>
+        </div>
+        <div id="annual-chart" class="w-full overflow-x-auto no-scrollbar">
+          <!-- SVG chart rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Table Card -->
+      <div class="rounded-2xl bg-white overflow-hidden card-shadow border border-[#E8E0F0]">
+        <div class="px-4 py-3 bg-[#4A3B5C] text-white">
+          <h2 class="text-sm font-bold">Detalle Mes a Mes</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-[#F8F6FA] text-[#4A3B5C] font-semibold border-b border-[#E8E0F0]">
+              <tr>
+                <th class="py-2.5 px-3">Mes</th>
+                <th class="py-2.5 px-2 text-right">Ingresos</th>
+                <th class="py-2.5 px-2 text-right">Fijos</th>
+                <th class="py-2.5 px-2 text-right">Var.</th>
+                <th class="py-2.5 px-3 text-right">Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="annual-table-body" class="divide-y divide-[#F0EBF5] tabular-nums">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: AJUSTES / RESPALDO ================= -->
+    <section id="view-ajustes" class="hidden space-y-4 animate-fade-in">
+      <div class="rounded-2xl bg-white p-4 card-shadow border border-[#E8E0F0] space-y-3">
+        <h2 class="text-sm font-bold text-[#4A3B5C] flex items-center gap-2">
+          <svg class="w-4 h-4 text-[#7D6B91]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Repetir Gastos Fijos
+        </h2>
+        <p class="text-xs text-[#7D6B91] leading-relaxed">
+          Cuando editas el monto o el día de vencimiento de un gasto fijo, puedes elegir replicarlo hacia adelante. También puedes copiar todos los gastos fijos de <strong id="ajustes-current-month" class="text-[#4A3B5C]">Enero</strong> a todo el año 2027.
+        </p>
+        <button onclick="propagateAllFixedFromCurrent()" class="w-full py-2.5 px-4 rounded-xl bg-[#4A3B5C] text-white text-xs font-bold active:scale-[0.98] transition">
+          Copiar Gastos Fijos de este mes a todo el año
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-white p-4 card-shadow border border-[#E8E0F0] space-y-3">
+        <h2 class="text-sm font-bold text-[#4A3B5C]">Respaldo de Datos</h2>
+        <p class="text-xs text-[#7D6B91]">
+          Tus datos se guardan automáticamente en este celular. Descarga un respaldo en archivo para tenerlo seguro o pasarlo a otro teléfono.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportBackup()" class="py-2.5 px-3 rounded-xl bg-[#DCEEF2] text-[#1E4B56] text-xs font-bold active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            Exportar JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-[#E8E0F0] text-[#4A3B5C] text-xs font-bold active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5-5 5M12 3v12"/></svg>
+            Importar JSON
+            <input type="file" accept="application/json,.json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white p-4 card-shadow border border-[#F8D7DA] space-y-2.5">
+        <h2 class="text-sm font-bold text-[#721C24]">Reiniciar Aplicación</h2>
+        <p class="text-xs text-[#7D6B91]">Borra todos los datos guardados y vuelve a dejar la plantilla limpia de 2027.</p>
+        <button onclick="openResetConfirm()" class="w-full py-2.5 px-4 rounded-xl bg-[#F8D7DA] text-[#721C24] text-xs font-bold active:scale-[0.98] transition">
+          Restablecer todos los datos
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white bottom-nav-shadow border-t border-[#E8E0F0]">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button onclick="openTab('mes')" data-tab="mes" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#4A3B5C] font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span class="text-[11px]">Mes</span>
+      </button>
+      <button onclick="openTab('cmr')" data-tab="cmr" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#7D6B91]">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        <span class="text-[11px]">CMR</span>
+      </button>
+      <button onclick="openTab('resumen')" data-tab="resumen" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#7D6B91]">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[11px]">Resumen</span>
+      </button>
+      <button onclick="openTab('ajustes')" data-tab="ajustes" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#7D6B91]">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[11px]">Ajustes</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODAL: EDIT / ADD ITEM ================= -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[1px] flex items-end justify-center">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl p-5 space-y-4 animate-slide-up max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-[#4A3B5C]">Editar</h3>
+        <button onclick="closeModal('item-modal')" class="p-1.5 rounded-full bg-[#F8F6FA] text-[#4A3B5C]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="item-form" onsubmit="saveItemForm(event)" class="space-y-3">
+        <input type="hidden" id="edit-section" />
+        <input type="hidden" id="edit-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Concepto / Nombre</label>
+          <input id="edit-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm" placeholder="Ej: Agua, Luz, Sueldo" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Monto (CLP)</label>
+            <input id="edit-amount" type="number" min="0" step="1" class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm tabular-nums" placeholder="0" />
+            <p id="edit-cmr-note" class="hidden text-[10px] text-[#7D6B91] mt-1">Se calcula solo desde la pestaña CMR.</p>
+          </div>
+          <div>
+            <label id="edit-day-label" class="block text-xs font-semibold text-[#4A3B5C] mb-1">Día de vencimiento</label>
+            <input id="edit-day" type="number" min="1" max="31" class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm tabular-nums" placeholder="Ej: 10" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div id="method-wrapper">
+            <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Medio de Pago</label>
+            <select id="edit-method" class="w-full px-3 py-2.5 rounded-xl border border-[#D8CFE4] bg-white focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Débito">Débito</option>
+            </select>
+          </div>
+          <div id="status-wrapper">
+            <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Estado</label>
+            <select id="edit-status" class="w-full px-3 py-2.5 rounded-xl border border-[#D8CFE4] bg-white focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Auto-replicate checkbox for Gastos Fijos -->
+        <label id="replicate-wrapper" class="hidden flex items-start gap-2.5 p-3 rounded-xl bg-[#F8F6FA] border border-[#E8E0F0] cursor-pointer">
+          <input id="edit-replicate" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-[#4A3B5C]" />
+          <span class="text-xs text-[#4A3B5C] leading-snug">
+            <strong>Repetir automáticamente</strong> este gasto (nombre, día y monto) en los meses siguientes del 2027.
+          </span>
+        </label>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" id="btn-delete-item" onclick="deleteCurrentItem()" class="hidden px-4 py-3 rounded-xl bg-[#F8D7DA] text-[#721C24] font-bold text-xs active:scale-95 transition">
+            Eliminar
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-[#4A3B5C] text-white font-bold text-sm active:scale-[0.98] transition">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: EDIT / ADD CMR PURCHASE ================= -->
+  <div id="cmr-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[1px] flex items-end justify-center">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl p-5 space-y-4 animate-slide-up max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="cmr-modal-title" class="text-base font-bold text-[#4A3B5C]">Compra Tarjeta CMR</h3>
+        <button onclick="closeModal('cmr-modal')" class="p-1.5 rounded-full bg-[#F8F6FA] text-[#4A3B5C]">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveCmrForm(event)" class="space-y-3">
+        <input type="hidden" id="cmr-id" />
+        <div>
+          <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Descripción / Comercio</label>
+          <input id="cmr-desc" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm" placeholder="Ej: Falabella, Farmacia, Jumbo" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Fecha compra</label>
+            <input id="cmr-date" type="date" class="w-full px-3 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Monto Total (CLP)</label>
+            <input id="cmr-amount" type="number" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm tabular-nums" placeholder="90000" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#4A3B5C] mb-1">N° Cuotas</label>
+            <input id="cmr-cuotas" type="number" min="1" max="48" required value="1" class="w-full px-3 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#4A3B5C] mb-1">Cuota Actual</label>
+            <input id="cmr-actual" type="number" min="1" max="48" required value="1" class="w-full px-3 py-2.5 rounded-xl border border-[#D8CFE4] focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#4A3B5C] mb-1">Mes Inicio</label>
+            <select id="cmr-start" class="w-full px-2 py-2.5 rounded-xl border border-[#D8CFE4] bg-white focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-xs">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#4A3B5C] mb-1">Estado (manual)</label>
+          <select id="cmr-status" class="w-full px-3 py-2.5 rounded-xl border border-[#D8CFE4] bg-white focus:outline-none focus:ring-2 focus:ring-[#7D6B91] text-sm">
+            <option value="En curso">En curso</option>
+            <option value="Pagada">Pagada</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" id="btn-delete-cmr" onclick="deleteCurrentCmr()" class="hidden px-4 py-3 rounded-xl bg-[#F8D7DA] text-[#721C24] font-bold text-xs active:scale-95 transition">
+            Eliminar
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-[#4A3B5C] text-white font-bold text-sm active:scale-[0.98] transition">
+            Guardar Compra
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RESET CONFIRM ================= -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 space-y-4 animate-fade-in">
+      <h3 class="text-base font-bold text-[#721C24]">¿Restablecer todos los datos?</h3>
+      <p class="text-xs text-[#7D6B91] leading-relaxed">
+        Esta acción borrará todos tus ingresos, gastos y compras CMR guardadas en este navegador y restaurará la plantilla original de 2027.
+      </p>
+      <div class="flex gap-2.5">
+        <button onclick="closeModal('reset-modal')" class="flex-1 py-2.5 rounded-xl bg-[#F8F6FA] text-[#4A3B5C] text-xs font-bold">Cancelar</button>
+        <button onclick="confirmResetAll()" class="flex-1 py-2.5 rounded-xl bg-[#721C24] text-white text-xs font-bold">Sí, reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#2D233A] text-white text-xs font-semibold shadow-lg whitespace-nowrap">
+    Guardado
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'control_gastos_2027_v1';
+    const MONTHS = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const MONTHS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+    let state = null;
+    let currentMonth = 1; // 1..12
+    let currentTab = 'mes';
+    let toastTimer = null;
+
+    // Formatting helper for Chilean Pesos (CLP)
+    function formatCLP(value) {
+      const n = Math.round(Number(value) || 0);
+      return '$' + n.toLocaleString('es-CL');
+    }
+
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // Default template matching the user's exact specification
+    function createDefaultState() {
+      const baseIngresos = () => ([
+        { id: 'ing_sueldo', name: 'Sueldo', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente', locked: false },
+        { id: 'ing_pension', name: 'Contribución Coni', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente', locked: false },
+        { id: 'ing_salacuna', name: 'Bono Sala Cuna', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente', locked: false },
+        { id: 'ing_otro1', name: 'Otros ingresos', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente', locked: false },
+        { id: 'ing_otro2', name: 'Otros ingresos', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente', locked: false },
+        { id: 'ing_otro3', name: 'Otros ingresos', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente', locked: false },
+      ]);
+
+      const baseFijos = () => ([
+        { id: 'fij_agua', name: 'Agua', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_luz', name: 'Luz', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_cel_mio', name: 'Plan celular (mío)', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_cel_mama', name: 'Plan celular (mamá)', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_internet', name: 'Plan internet hogar', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_bidon', name: 'Agua de bidón', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_super', name: 'Supermercado', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_feria', name: 'Feria', amount: 0, day: '', status: 'Pendiente', isCmr: false },
+        { id: 'fij_cmr', name: 'Tarjeta CMR (cuota del mes)', amount: 0, day: 10, status: 'Pendiente', isCmr: true },
+        { id: 'fij_ahorro_coni', name: 'Ahorro Coni', amount: 0, day: 10, status: 'Programado', isCmr: false },
+        { id: 'fij_ahorro_nico', name: 'Ahorro Nico', amount: 0, day: 10, status: 'Programado', isCmr: false },
+      ]);
+
+      const baseVariables = () => ([
+        { id: 'var_gas', name: 'Gas', amount: 0, day: '', method: 'Efectivo', status: 'Pendiente' },
+        { id: 'var_polla1', name: 'Polla 1', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente' },
+        { id: 'var_polla2', name: 'Polla 2', amount: 0, day: '', method: 'Transferencia', status: 'Pendiente' },
+      ]);
+
+      const months = {};
+      for (let m = 1; m <= 12; m++) {
+        months[m] = {
+          ingresos: baseIngresos(),
+          fijos: baseFijos(),
+          variables: baseVariables(),
+        };
+      }
+
+      // Pre-load 1 example CMR purchase so the user immediately sees auto-calculation
+      const cmr = [
+        {
+          id: 'cmr_ejemplo',
+          date: '2027-01-05',
+          desc: 'Ejemplo: Compra 3 cuotas',
+          amount: 90000,
+          cuotas: 3,
+          actual: 1,
+          startMonth: 1, // Enero
+          status: 'En curso',
+        }
+      ];
+
+      return { months, cmr };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.months && parsed.cmr) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Error loading state:', e);
+      }
+      return createDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error saving state:', e);
+      }
+    }
+
+    // Calculate CMR quota sum for a specific month (1..12)
+    function getCmrTotalForMonth(monthNum) {
+      return state.cmr.reduce((sum, item) => {
+        const cuotas = Math.max(1, Number(item.cuotas) || 1);
+        const start = Number(item.startMonth) || 1;
+        const end = start + cuotas - 1;
+        const valorCuota = Math.round((Number(item.amount) || 0) / cuotas);
+        if (monthNum >= start && monthNum <= end) {
+          return sum + valorCuota;
+        }
+        return sum;
+      }, 0);
+    }
+
+    // Helper for status badge CSS class
+    function statusBadgeClass(status) {
+      if (status === 'Pagado' || status === 'Recibido') return 'status-pagado';
+      if (status === 'Pendiente') return 'status-pendiente';
+      return 'status-programado';
+    }
+
+    // Render month pills bar
+    function renderMonthPills() {
+      const container = document.getElementById('month-pills');
+      container.innerHTML = MONTHS_SHORT.map((label, idx) => {
+        const m = idx + 1;
+        const active = m === currentMonth;
+        return `<button onclick="selectMonth(${m})" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${
+          active ? 'bg-white text-[#4A3B5C] shadow-sm' : 'bg-white/10 text-[#E8E0F0] hover:bg-white/20'
+        }">${label}</button>`;
+      }).join('');
+
+      // Auto-scroll active pill into view
+      const activeBtn = container.children[currentMonth - 1];
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
+    function selectMonth(m) {
+      currentMonth = m;
+      renderAll();
+    }
+
+    function changeMonth(delta) {
+      let next = currentMonth + delta;
+      if (next < 1) next = 12;
+      if (next > 12) next = 1;
+      selectMonth(next);
+    }
+
+    // Render tabs
+    function openTab(tab) {
+      currentTab = tab;
+      ['mes', 'cmr', 'resumen', 'ajustes'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.getElementById('month-selector-bar').classList.toggle('hidden', tab !== 'mes');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-[#4A3B5C]', isActive);
+        btn.classList.toggle('font-bold', isActive);
+        btn.classList.toggle('text-[#7D6B91]', !isActive);
+      });
+
+      updateHeaderSubtitle();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateHeaderSubtitle() {
+      const sub = document.getElementById('header-subtitle');
+      if (currentTab === 'mes') sub.textContent = `${MONTHS[currentMonth - 1]} 2027 • Guardado automático`;
+      else if (currentTab === 'cmr') sub.textContent = `Detalle cuotas Tarjeta CMR • Vence el 10`;
+      else if (currentTab === 'resumen') sub.textContent = `Resumen anual consolidado 2027`;
+      else sub.textContent = `Ajustes, repetición y respaldo`;
+    }
+
+    function toggleSection(id) {
+      const el = document.getElementById(id);
+      const chev = document.getElementById(`chev-${id}`);
+      const isHidden = el.classList.toggle('hidden');
+      chev.style.transform = isHidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    // Render Month View
+    function renderMonthView() {
+      const data = state.months[currentMonth];
+      const cmrMonthAmount = getCmrTotalForMonth(currentMonth);
+
+      // Keep CMR row synced
+      const cmrRow = data.fijos.find(f => f.isCmr);
+      if (cmrRow) {
+        cmrRow.amount = cmrMonthAmount;
+      }
+
+      const totalIngresos = data.ingresos.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const totalFijos = data.fijos.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const totalVariables = data.variables.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const totalGastos = totalFijos + totalVariables;
+      const saldo = totalIngresos - totalGastos;
+
+      const allExpenses = [...data.fijos, ...data.variables];
+      const yaPagado = allExpenses
+        .filter(r => r.status === 'Pagado')
+        .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const pendiente = totalGastos - yaPagado;
+
+      document.getElementById('kpi-ingresos').textContent = formatCLP(totalIngresos);
+      document.getElementById('kpi-gastos').textContent = formatCLP(totalGastos);
+      const saldoEl = document.getElementById('kpi-saldo');
+      saldoEl.textContent = formatCLP(saldo);
+      saldoEl.classList.toggle('text-[#721C24]', saldo < 0);
+      saldoEl.classList.toggle('text-[#004D40]', saldo >= 0);
+
+      document.getElementById('kpi-pagado').textContent = formatCLP(yaPagado);
+      document.getElementById('kpi-pagado-sub').textContent = `Pendiente: ${formatCLP(pendiente)}`;
+
+      document.getElementById('subtotal-ingresos').textContent = formatCLP(totalIngresos);
+      document.getElementById('subtotal-fijos').textContent = formatCLP(totalFijos);
+      document.getElementById('subtotal-variables').textContent = formatCLP(totalVariables);
+
+      document.getElementById('ajustes-current-month').textContent = MONTHS[currentMonth - 1];
+
+      // Render Ingresos rows
+      document.getElementById('sec-ingresos').innerHTML = data.ingresos.map((item, idx) =>
+        renderRowHTML(item, 'ingreso', idx)
+      ).join('');
+
+      // Render Gastos Fijos rows
+      document.getElementById('sec-fijos').innerHTML = data.fijos.map((item, idx) =>
+        renderRowHTML(item, 'fijo', idx)
+      ).join('');
+
+      // Render Gastos Variables rows
+      document.getElementById('sec-variables').innerHTML = data.variables.map((item, idx) =>
+        renderRowHTML(item, 'variable', idx)
+      ).join('');
+    }
+
+    function renderRowHTML(item, section, idx) {
+      const zebra = idx % 2 === 1 ? 'bg-[#F8F6FA]' : 'bg-white';
+      const dueBadge = item.day
+        ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F0EBF5] text-[#4A3B5C]">${
+            section === 'ingreso' ? 'Día ' + item.day : 'Vence el ' + item.day
+          }</span>`
+        : '';
+      const repeatBadge = section === 'fijo'
+        ? `<span title="Se repite cada mes" class="inline-flex items-center text-[#7D6B91]"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg></span>`
+        : '';
+      const cmrTag = item.isCmr
+        ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[#4A3B5C] text-white">Auto CMR</span>`
+        : '';
+      const methodBadge = section === 'variable'
+        ? `<span class="text-[10px] text-[#7D6B91] font-medium">${item.method || 'Efectivo'}</span>`
+        : '';
+
+      return `
+        <button onclick="openEditModal('${section}', '${item.id}')" class="w-full px-3.5 py-3 ${zebra} hover:bg-[#F3EEF8] active:bg-[#EBE3F3] transition flex items-center justify-between gap-2 text-left">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="font-semibold text-sm text-[#2D233A] truncate">${escapeHtml(item.name)}</span>
+              ${repeatBadge}
+              ${cmrTag}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+              ${dueBadge}
+              ${methodBadge}
+            </div>
+          </div>
+          <div class="text-right shrink-0 flex flex-col items-end gap-1">
+            <span class="font-bold text-sm text-[#2D233A] tabular-nums">${formatCLP(item.amount)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadgeClass(item.status)}">${item.status}</span>
+          </div>
+        </button>
+      `;
+    }
+
+    // Render CMR Tab
+    function renderCmrView() {
+      const monthTotal = getCmrTotalForMonth(currentMonth);
+      document.getElementById('cmr-month-total').textContent = formatCLP(monthTotal);
+      document.getElementById('cmr-month-label').textContent = `Cuota a pagar en ${MONTHS[currentMonth - 1]} 2027`;
+
+      let globalSaldo = 0;
+      state.cmr.forEach(item => {
+        const cuotas = Math.max(1, Number(item.cuotas) || 1);
+        const actual = Math.min(cuotas, Math.max(1, Number(item.actual) || 1));
+        const valorCuota = Math.round((Number(item.amount) || 0) / cuotas);
+        if (item.status === 'En curso') {
+          const remaining = Math.max(0, cuotas - actual + 1);
+          globalSaldo += valorCuota * remaining;
+        }
+      });
+      document.getElementById('cmr-saldo-global').textContent = formatCLP(globalSaldo);
+
+      const listEl = document.getElementById('cmr-list');
+      if (state.cmr.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl bg-white p-6 text-center card-shadow border border-[#E8E0F0]">
+            <p class="text-sm font-semibold text-[#4A3B5C]">No hay compras CMR registradas</p>
+            <p class="text-xs text-[#7D6B91] mt-1">Toca "+ Nueva compra" para agregar tus cuotas.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = state.cmr.map(item => {
+        const cuotas = Math.max(1, Number(item.cuotas) || 1);
+        const start = Number(item.startMonth) || 1;
+        const end = start + cuotas - 1;
+        const endLabel = end <= 12 ? MONTHS_SHORT[end - 1] + ' 2027' : `${MONTHS_SHORT[(end - 1) % 12]} ${2027 + Math.floor((end - 1) / 12)}`;
+        const valorCuota = Math.round((Number(item.amount) || 0) / cuotas);
+        const actual = Math.min(cuotas, Math.max(1, Number(item.actual) || 1));
+        const saldoPend = item.status === 'Pagada' ? 0 : valorCuota * Math.max(0, cuotas - actual + 1);
+        const statusCls = item.status === 'Pagada' ? 'status-pagado' : 'status-encurso';
+
+        return `
+          <button onclick="openCmrModal('${item.id}')" class="w-full rounded-2xl bg-white p-3.5 card-shadow border border-[#E8E0F0] text-left active:scale-[0.99] transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-bold text-sm text-[#2D233A] truncate">${escapeHtml(item.desc)}</h3>
+                <p class="text-[11px] text-[#7D6B91] mt-0.5">
+                  Compra: ${item.date || '—'} • Total: <span class="tabular-nums font-semibold">${formatCLP(item.amount)}</span>
+                </p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${statusCls}">${item.status}</span>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-[#F0EBF5] grid grid-cols-3 gap-2 text-center">
+              <div class="bg-[#F8F6FA] rounded-xl py-1.5 px-1">
+                <div class="text-[9px] uppercase font-semibold text-[#7D6B91]">Cuota</div>
+                <div class="text-xs font-extrabold text-[#4A3B5C] tabular-nums">${actual} / ${cuotas}</div>
+              </div>
+              <div class="bg-[#E8E0F0] rounded-xl py-1.5 px-1">
+                <div class="text-[9px] uppercase font-semibold text-[#4A3B5C]">Valor Cuota</div>
+                <div class="text-xs font-extrabold text-[#4A3B5C] tabular-nums">${formatCLP(valorCuota)}</div>
+              </div>
+              <div class="bg-[#DCEEF2] rounded-xl py-1.5 px-1">
+                <div class="text-[9px] uppercase font-semibold text-[#1E4B56]">Saldo Pend.</div>
+                <div class="text-xs font-extrabold text-[#1E4B56] tabular-nums">${formatCLP(saldoPend)}</div>
+              </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-[10px] text-[#7D6B91] font-medium">
+              <span>Rango: ${MONTHS_SHORT[start - 1]} → ${endLabel}</span>
+              <span>Vence el 10 c/mes</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Render Annual Summary Tab
+    function renderAnnualView() {
+      let totIng = 0, totGas = 0;
+      const rows = [];
+
+      for (let m = 1; m <= 12; m++) {
+        const d = state.months[m];
+        const ing = d.ingresos.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const cmrVal = getCmrTotalForMonth(m);
+        const fijos = d.fijos.reduce((s, r) => s + (r.isCmr ? cmrVal : (Number(r.amount) || 0)), 0);
+        const vars = d.variables.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const gas = fijos + vars;
+        const saldo = ing - gas;
+
+        totIng += ing;
+        totGas += gas;
+        rows.push({ m, ing, fijos, vars, gas, saldo });
+      }
+
+      document.getElementById('anual-ingresos').textContent = formatCLP(totIng);
+      document.getElementById('anual-gastos').textContent = formatCLP(totGas);
+
+      // Table body
+      document.getElementById('annual-table-body').innerHTML = rows.map(r => `
+        <tr onclick="currentMonth=${r.m}; openTab('mes');" class="hover:bg-[#F8F6FA] cursor-pointer active:bg-[#E8E0F0]">
+          <td class="py-2.5 px-3 font-semibold text-[#4A3B5C]">${MONTHS_SHORT[r.m - 1]}</td>
+          <td class="py-2.5 px-2 text-right text-[#155724]">${formatCLP(r.ing)}</td>
+          <td class="py-2.5 px-2 text-right">${formatCLP(r.fijos)}</td>
+          <td class="py-2.5 px-2 text-right">${formatCLP(r.vars)}</td>
+          <td class="py-2.5 px-3 text-right font-bold ${r.saldo < 0 ? 'text-[#721C24]' : 'text-[#004D40]'}">${formatCLP(r.saldo)}</td>
+        </tr>
+      `).join('');
+
+      // SVG Bar Chart
+      const maxVal = Math.max(100000, ...rows.map(r => Math.max(r.ing, r.gas)));
+      const barWidth = 10;
+      const groupWidth = 34;
+      const chartWidth = Math.max(360, rows.length * groupWidth + 20);
+      const chartHeight = 140;
+      const baseLine = 116;
+
+      const bars = rows.map((r, i) => {
+        const x = 14 + i * groupWidth;
+        const hIng = Math.max(2, (r.ing / maxVal) * 96);
+        const hGas = Math.max(2, (r.gas / maxVal) * 96);
+        return `
+          <g>
+            <rect x="${x}" y="${baseLine - hIng}" width="${barWidth}" height="${hIng}" rx="3" fill="#55A66B" />
+            <rect x="${x + barWidth + 2}" y="${baseLine - hGas}" width="${barWidth}" height="${hGas}" rx="3" fill="#4A3B5C" />
+            <text x="${x + barWidth + 1}" y="${baseLine + 14}" text-anchor="middle" font-size="9" font-weight="600" fill="#7D6B91">${MONTHS_SHORT[i]}</text>
+          </g>
+        `;
+      }).join('');
+
+      document.getElementById('annual-chart').innerHTML = `
+        <svg viewBox="0 0 ${chartWidth} ${chartHeight}" class="w-full h-auto">
+          <line x1="8" y1="${baseLine}" x2="${chartWidth - 8}" y2="${baseLine}" stroke="#E8E0F0" stroke-width="1.5" />
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderAll() {
+      renderMonthPills();
+      renderMonthView();
+      renderCmrView();
+      renderAnnualView();
+    }
+
+    // Modal helpers
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function populateStatusOptions(section, currentStatus) {
+      const sel = document.getElementById('edit-status');
+      const options = section === 'ingreso'
+        ? ['Recibido', 'Pendiente', 'Programado']
+        : ['Pagado', 'Pendiente', 'Programado'];
+      sel.innerHTML = options.map(o => `<option value="${o}" ${o === currentStatus ? 'selected' : ''}>${o}</option>`).join('');
+    }
+
+    function openEditModal(section, id) {
+      const data = state.months[currentMonth];
+      const list = section === 'ingreso' ? data.ingresos : section === 'fijo' ? data.fijos : data.variables;
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+
+      document.getElementById('modal-title').textContent =
+        section === 'ingreso' ? 'Editar Ingreso' : section === 'fijo' ? 'Editar Gasto Fijo' : 'Editar Gasto Variable';
+      document.getElementById('edit-section').value = section;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('edit-name').value = item.name;
+      document.getElementById('edit-amount').value = item.amount || '';
+      document.getElementById('edit-day').value = item.day || '';
+      document.getElementById('edit-method').value = item.method || 'Efectivo';
+      document.getElementById('edit-day-label').textContent = section === 'ingreso' ? 'Día (opcional)' : 'Día de vencimiento (opcional)';
+
+      const methodWrap = document.getElementById('method-wrapper');
+      const statusWrap = document.getElementById('status-wrapper');
+      const showMethod = section === 'variable';
+      methodWrap.classList.toggle('hidden', !showMethod);
+      statusWrap.classList.toggle('col-span-2', !showMethod);
+
+      const amountInput = document.getElementById('edit-amount');
+      const cmrNote = document.getElementById('edit-cmr-note');
+      if (item.isCmr) {
+        amountInput.disabled = true;
+        amountInput.classList.add('bg-[#F8F6FA]', 'text-[#7D6B91]');
+        cmrNote.classList.remove('hidden');
+      } else {
+        amountInput.disabled = false;
+        amountInput.classList.remove('bg-[#F8F6FA]', 'text-[#7D6B91]');
+        cmrNote.classList.add('hidden');
+      }
+
+      populateStatusOptions(section, item.status);
+
+      const repWrap = document.getElementById('replicate-wrapper');
+      repWrap.classList.toggle('hidden', section !== 'fijo');
+      document.getElementById('edit-replicate').checked = true;
+
+      const delBtn = document.getElementById('btn-delete-item');
+      delBtn.classList.toggle('hidden', section === 'ingreso' || item.isCmr);
+
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    function openAddModal(section) {
+      document.getElementById('modal-title').textContent =
+        section === 'fijo' ? 'Nuevo Gasto Fijo' : 'Nuevo Gasto Variable';
+      document.getElementById('edit-section').value = section;
+      document.getElementById('edit-id').value = '';
+      document.getElementById('edit-name').value = '';
+      document.getElementById('edit-amount').value = '';
+      document.getElementById('edit-amount').disabled = false;
+      document.getElementById('edit-amount').classList.remove('bg-[#F8F6FA]', 'text-[#7D6B91]');
+      document.getElementById('edit-cmr-note').classList.add('hidden');
+      document.getElementById('edit-day').value = '';
+      document.getElementById('edit-method').value = 'Efectivo';
+      document.getElementById('edit-day-label').textContent = 'Día de vencimiento (opcional)';
+
+      const methodWrap = document.getElementById('method-wrapper');
+      const statusWrap = document.getElementById('status-wrapper');
+      const showMethod = section === 'variable';
+      methodWrap.classList.toggle('hidden', !showMethod);
+      statusWrap.classList.toggle('col-span-2', !showMethod);
+
+      populateStatusOptions(section, 'Pendiente');
+
+      const repWrap = document.getElementById('replicate-wrapper');
+      repWrap.classList.toggle('hidden', section !== 'fijo');
+      document.getElementById('edit-replicate').checked = true;
+
+      document.getElementById('btn-delete-item').classList.add('hidden');
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    function saveItemForm(e) {
+      e.preventDefault();
+      const section = document.getElementById('edit-section').value;
+      const id = document.getElementById('edit-id').value;
+      const name = document.getElementById('edit-name').value.trim();
+      const amount = Math.max(0, Math.round(Number(document.getElementById('edit-amount').value) || 0));
+      const dayVal = document.getElementById('edit-day').value;
+      const day = dayVal ? Math.min(31, Math.max(1, parseInt(dayVal, 10))) : '';
+      const method = document.getElementById('edit-method').value;
+      const status = document.getElementById('edit-status').value;
+      const replicate = document.getElementById('edit-replicate').checked;
+
+      const data = state.months[currentMonth];
+      const listKey = section === 'ingreso' ? 'ingresos' : section === 'fijo' ? 'fijos' : 'variables';
+
+      if (id) {
+        const item = data[listKey].find(x => x.id === id);
+        if (item) {
+          item.name = name;
+          if (!item.isCmr) item.amount = amount;
+          item.day = day;
+          if (section === 'variable') item.method = method;
+          item.status = status;
+
+          if (section === 'fijo' && replicate) {
+            for (let m = currentMonth + 1; m <= 12; m++) {
+              const target = state.months[m].fijos.find(x => x.id === id);
+              if (target) {
+                target.name = name;
+                if (!target.isCmr) target.amount = amount;
+                target.day = day;
+              }
+            }
+          }
+        }
+      } else {
+        const newId = uid(section === 'fijo' ? 'fij' : 'var');
+        const newItem = { id: newId, name, amount, day, status, isCmr: false };
+        if (section === 'variable') newItem.method = method;
+        data[listKey].push(newItem);
+
+        if (section === 'fijo' && replicate) {
+          for (let m = currentMonth + 1; m <= 12; m++) {
+            state.months[m].fijos.push({
+              id: newId,
+              name,
+              amount,
+              day,
+              status: 'Pendiente',
+              isCmr: false,
+            });
+          }
+        }
+      }
+
+      saveState();
+      closeModal('item-modal');
+      renderAll();
+      showToast(section === 'fijo' && replicate ? 'Guardado y repetido en 2027' : 'Guardado correctamente');
+    }
+
+    function deleteCurrentItem() {
+      const section = document.getElementById('edit-section').value;
+      const id = document.getElementById('edit-id').value;
+      if (!id) return;
+
+      if (section === 'fijo') {
+        const replicate = document.getElementById('edit-replicate').checked;
+        if (replicate) {
+          for (let m = currentMonth; m <= 12; m++) {
+            state.months[m].fijos = state.months[m].fijos.filter(x => x.id !== id);
+          }
+        } else {
+          state.months[currentMonth].fijos = state.months[currentMonth].fijos.filter(x => x.id !== id);
+        }
+      } else if (section === 'variable') {
+        state.months[currentMonth].variables = state.months[currentMonth].variables.filter(x => x.id !== id);
+      }
+
+      saveState();
+      closeModal('item-modal');
+      renderAll();
+      showToast('Elemento eliminado');
+    }
+
+    // CMR Modal logic
+    function openCmrModal(id = '') {
+      const startSel = document.getElementById('cmr-start');
+      startSel.innerHTML = MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+
+      if (id) {
+        const item = state.cmr.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('cmr-modal-title').textContent = 'Editar Compra CMR';
+        document.getElementById('cmr-id').value = item.id;
+        document.getElementById('cmr-desc').value = item.desc;
+        document.getElementById('cmr-date').value = item.date || '';
+        document.getElementById('cmr-amount').value = item.amount;
+        document.getElementById('cmr-cuotas').value = item.cuotas;
+        document.getElementById('cmr-actual').value = item.actual;
+        startSel.value = item.startMonth;
+        document.getElementById('cmr-status').value = item.status;
+        document.getElementById('btn-delete-cmr').classList.remove('hidden');
+      } else {
+        document.getElementById('cmr-modal-title').textContent = 'Nueva Compra CMR';
+        document.getElementById('cmr-id').value = '';
+        document.getElementById('cmr-desc').value = '';
+        document.getElementById('cmr-date').value = `2027-${String(currentMonth).padStart(2, '0')}-01`;
+        document.getElementById('cmr-amount').value = '';
+        document.getElementById('cmr-cuotas').value = 3;
+        document.getElementById('cmr-actual').value = 1;
+        startSel.value = currentMonth;
+        document.getElementById('cmr-status').value = 'En curso';
+        document.getElementById('btn-delete-cmr').classList.add('hidden');
+      }
+
+      document.getElementById('cmr-modal').classList.remove('hidden');
+    }
+
+    function saveCmrForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('cmr-id').value;
+      const obj = {
+        id: id || uid('cmr'),
+        desc: document.getElementById('cmr-desc').value.trim(),
+        date: document.getElementById('cmr-date').value,
+        amount: Math.max(0, Math.round(Number(document.getElementById('cmr-amount').value) || 0)),
+        cuotas: Math.max(1, parseInt(document.getElementById('cmr-cuotas').value, 10) || 1),
+        actual: Math.max(1, parseInt(document.getElementById('cmr-actual').value, 10) || 1),
+        startMonth: parseInt(document.getElementById('cmr-start').value, 10) || 1,
+        status: document.getElementById('cmr-status').value,
+      };
+
+      if (id) {
+        const idx = state.cmr.findIndex(x => x.id === id);
+        if (idx >= 0) state.cmr[idx] = obj;
+      } else {
+        state.cmr.push(obj);
+      }
+
+      saveState();
+      closeModal('cmr-modal');
+      renderAll();
+      showToast('Compra CMR guardada');
+    }
+
+    function deleteCurrentCmr() {
+      const id = document.getElementById('cmr-id').value;
+      state.cmr = state.cmr.filter(x => x.id !== id);
+      saveState();
+      closeModal('cmr-modal');
+      renderAll();
+      showToast('Compra CMR eliminada');
+    }
+
+    // Settings / Backup actions
+    function propagateAllFixedFromCurrent() {
+      const source = state.months[currentMonth].fijos;
+      for (let m = 1; m <= 12; m++) {
+        if (m === currentMonth) continue;
+        const existingStatuses = {};
+        state.months[m].fijos.forEach(f => { existingStatuses[f.id] = f.status; });
+        state.months[m].fijos = source.map(f => ({
+          ...f,
+          status: existingStatuses[f.id] || 'Pendiente'
+        }));
+      }
+      saveState();
+      renderAll();
+      showToast(`Gastos fijos copiados desde ${MONTHS[currentMonth - 1]}`);
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_gastos_2027.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Respaldo descargado');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && parsed.months && parsed.cmr) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('Respaldo importado con éxito');
+          } else {
+            showToast('Archivo JSON inválido');
+          }
+        } catch (err) {
+          showToast('Error al leer el archivo');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openResetConfirm() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function confirmResetAll() {
+      state = createDefaultState();
+      saveState();
+      closeModal('reset-modal');
+      currentMonth = 1;
+      renderAll();
+      showToast('Datos restablecidos');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      state = loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
